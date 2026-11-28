@@ -13,6 +13,10 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.SpiderModule());
         modules.add(new dev.nova.client.module.impl.player.AutoToolModule());
+        modules.add(new dev.nova.client.module.impl.player.FastXpModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoPotModule());
+        modules.add(new dev.nova.client.module.impl.player.PearlMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.PotMacroModule());
         modules.add(new dev.nova.client.module.impl.player.ArmorWarningModule());
         modules.add(new dev.nova.client.module.impl.player.InventoryCounterModule());
         modules.add(new FullbrightModule());
