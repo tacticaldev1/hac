@@ -1,0 +1,1 @@
+Changed ClickGuiScreen to avoid Screen.renderBackground() post-process blur. Uses a dim translucent overlay instead. Rebuild the Fabric mod and test in-game.

@@ -1,0 +1,11 @@
+{
+  "Auto Sprint": { "enabled": false, "keyCode": 86, "settings": {} },
+  "Fullbright": { "enabled": false, "keyCode": 66, "settings": {} },
+  "Coordinates": { "enabled": false, "keyCode": -1, "settings": {} },
+  "FPS Counter": { "enabled": false, "keyCode": -1, "settings": {} },
+  "KillAura": { "enabled": false, "keyCode": -1, "settings": { "Range": 3.0, "Players": true, "Mobs": false, "Rotate": true } },
+  "Auto Clicker": { "enabled": false, "keyCode": -1, "settings": { "CPS": 8.0 } },
+  "Aim Assist": { "enabled": false, "keyCode": -1, "settings": { "Range": 4.0, "Strength": 0.18, "Players": true, "Mobs": false } },
+  "Speed": { "enabled": false, "keyCode": -1, "settings": { "Boost": 0.025 } },
+  "Spider": { "enabled": false, "keyCode": -1, "settings": { "Climb": 0.20 } }
+}

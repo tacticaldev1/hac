@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "nova",
+  "version": "${version}",
+  "name": "NOVA Client",
+  "description": "A configurable black-and-purple Fabric client for Minecraft 1.21.4.",
+  "authors": ["NOVA"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.nova.client.NovaClient"] },
+  "depends": { "fabricloader": ">=0.16.10", "minecraft": "~1.21.4", "java": ">=21", "fabric-api": "*" }
+}

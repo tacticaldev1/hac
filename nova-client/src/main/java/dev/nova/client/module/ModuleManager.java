@@ -1,0 +1,33 @@
+package dev.nova.client.module;
+
+import dev.nova.client.module.impl.*;
+import java.util.*;
+
+public final class ModuleManager {
+    private final List<Module> modules = new ArrayList<>();
+    public ModuleManager() {
+        modules.add(new SprintModule());
+        modules.add(new dev.nova.client.module.impl.combat.KillAuraModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoClickerModule());
+        modules.add(new dev.nova.client.module.impl.combat.AimAssistModule());
+        modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
+        modules.add(new dev.nova.client.module.impl.movement.SpiderModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoToolModule());
+        modules.add(new dev.nova.client.module.impl.player.ArmorWarningModule());
+        modules.add(new dev.nova.client.module.impl.player.InventoryCounterModule());
+        modules.add(new FullbrightModule());
+        modules.add(new dev.nova.client.module.impl.visual.ZoomModule());
+        modules.add(new CoordinatesModule());
+        modules.add(new FpsModule());
+        modules.add(new HudModule());
+        modules.add(new dev.nova.client.module.impl.visual.PlayerEspModule());
+        modules.add(new dev.nova.client.module.impl.visual.MobEspModule());
+        modules.add(new dev.nova.client.module.impl.visual.ItemEspModule());
+        modules.add(new dev.nova.client.module.impl.visual.StorageEspModule());
+        modules.add(new dev.nova.client.module.impl.visual.ProjectileEspModule());
+    }
+    public List<Module> all() { return Collections.unmodifiableList(modules); }
+    public List<Module> in(Category category) { return modules.stream().filter(m -> m.category() == category).toList(); }
+    public Optional<Module> find(String name) { return modules.stream().filter(m -> m.name().equalsIgnoreCase(name)).findFirst(); }
+    public void tick() { modules.stream().filter(Module::enabled).forEach(Module::onTick); }
+}
