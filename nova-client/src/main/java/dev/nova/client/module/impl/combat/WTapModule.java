@@ -37,7 +37,7 @@ public final class WTapModule extends Module {
                 && hit.getEntity() instanceof LivingEntity target && target.isAlive()
                 && player.isSprinting()) {
             player.setSprinting(false);
-            remaining = (int) resetTicks.get();
+            remaining = resetTicks.get().intValue();
             resetPending = true;
         }
     }

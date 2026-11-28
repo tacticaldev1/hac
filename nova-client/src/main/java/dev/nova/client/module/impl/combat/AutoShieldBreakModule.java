@@ -38,7 +38,7 @@ public final class AutoShieldBreakModule extends Module {
         client.interactionManager.attackEntity(client.player, target);
         client.player.swingHand(Hand.MAIN_HAND);
         client.player.getInventory().selectedSlot = previous;
-        cooldown = (int) delayTicks.get();
+        cooldown = delayTicks.get().intValue();
     }
 
     private static int findAxe(MinecraftClient client) {
