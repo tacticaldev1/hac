@@ -12,6 +12,17 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.combat.WTapModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoShieldBreakModule());
         modules.add(new dev.nova.client.module.impl.combat.AimAssistModule());
+        modules.add(new dev.nova.client.module.impl.combat.TriggerbotModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoWeaponModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoShieldModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoMaceModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoCrossbowModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoBowModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoTridentModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoGappleModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoTotemAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoFireworkModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoPearlFallModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
