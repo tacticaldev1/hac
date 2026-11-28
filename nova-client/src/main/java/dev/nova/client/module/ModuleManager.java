@@ -9,10 +9,13 @@ public final class ModuleManager {
         modules.add(new SprintModule());
         modules.add(new dev.nova.client.module.impl.combat.KillAuraModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoClickerModule());
+        modules.add(new dev.nova.client.module.impl.combat.WTapModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoShieldBreakModule());
         modules.add(new dev.nova.client.module.impl.combat.AimAssistModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.SpiderModule());
         modules.add(new dev.nova.client.module.impl.player.AutoToolModule());
+        modules.add(new dev.nova.client.module.impl.player.BridgeAssistModule());
         modules.add(new dev.nova.client.module.impl.player.FastXpModule());
         modules.add(new dev.nova.client.module.impl.player.AutoPotModule());
         modules.add(new dev.nova.client.module.impl.player.PearlMacroModule());
