@@ -21,6 +21,11 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 public final class VisualRenderer {
+    private static final long STORAGE_RESCAN_TICKS = 10L;
+    private static final int STORAGE_RADIUS_CAP = 16;
+    private static Object storageWorld;
+    private static long storageScanTick = Long.MIN_VALUE;
+    private static java.util.List<BlockPos> storageCache = java.util.List.of();
     private VisualRenderer() {}
 
     public static void register() {
@@ -38,7 +43,14 @@ public final class VisualRenderer {
         }
 
         Vec3d camera = context.camera().getPos();
+        if (camera == null || !Double.isFinite(camera.x) || !Double.isFinite(camera.y) || !Double.isFinite(camera.z)) return;
         var matrices = context.matrixStack();
+        PlayerEspModule playerEsp = find(PlayerEspModule.class);
+        MobEspModule mobEsp = find(MobEspModule.class);
+        ItemEspModule itemEsp = find(ItemEspModule.class);
+        StorageEspModule storageEsp = find(StorageEspModule.class);
+        ProjectileEspModule projectileEsp = find(ProjectileEspModule.class);
+        if (!active(playerEsp) && !active(mobEsp) && !active(itemEsp) && !active(storageEsp) && !active(projectileEsp)) return;
 
         VertexConsumer lines;
         try {
@@ -47,16 +59,11 @@ public final class VisualRenderer {
             return;
         }
 
-        PlayerEspModule playerEsp = find(PlayerEspModule.class);
-        MobEspModule mobEsp = find(MobEspModule.class);
-        ItemEspModule itemEsp = find(ItemEspModule.class);
-        StorageEspModule storageEsp = find(StorageEspModule.class);
-        ProjectileEspModule projectileEsp = find(ProjectileEspModule.class);
-
         try {
             if (playerEsp != null && playerEsp.enabled()) {
                 for (PlayerEntity entity : mc.world.getPlayers()) {
-                    if (entity != mc.player) {
+                    if (entity != null && entity != mc.player && entity.isAlive()
+                            && mc.player.squaredDistanceTo(entity) <= 64.0 * 64.0) {
                         drawLiving(matrices, lines, context, entity,
                                 camera, playerEsp);
                     }
@@ -64,7 +71,7 @@ public final class VisualRenderer {
             }
 
             if (mobEsp != null && mobEsp.enabled()) {
-                double range = clampRange(mobEsp.range.get());
+                double range = Math.min(64.0, clampRange(mobEsp.range.get()));
                 Box area = mc.player.getBoundingBox().expand(range);
 
                 for (LivingEntity entity : mc.world.getEntitiesByClass(
@@ -76,7 +83,7 @@ public final class VisualRenderer {
             }
 
             if (itemEsp != null && itemEsp.enabled()) {
-                double range = clampRange(itemEsp.range.get());
+                double range = Math.min(64.0, clampRange(itemEsp.range.get()));
                 Box area = mc.player.getBoundingBox().expand(range);
 
                 for (ItemEntity entity : mc.world.getEntitiesByClass(
@@ -97,7 +104,7 @@ public final class VisualRenderer {
             }
 
             if (projectileEsp != null && projectileEsp.enabled()) {
-                double range = clampRange(projectileEsp.range.get());
+                double range = Math.min(64.0, clampRange(projectileEsp.range.get()));
                 Box area = mc.player.getBoundingBox().expand(range);
 
                 for (ProjectileEntity entity : mc.world.getEntitiesByClass(
@@ -109,9 +116,13 @@ public final class VisualRenderer {
                     }
                 }
             }
-        } catch (IllegalStateException ex) {
-            // Skip this frame if the rendering buffer becomes unavailable.
+        } catch (RuntimeException ex) {
+            // Stale render buffers/entity state are skipped rather than crashing the client.
         }
+    }
+
+    private static boolean active(EntityEspModule module) {
+        return module != null && module.enabled();
     }
 
     private static void drawLiving(
@@ -123,7 +134,7 @@ public final class VisualRenderer {
             EntityEspModule module
     ) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        double range = clampRange(module.range.get());
+        double range = Math.min(64.0, clampRange(module.range.get()));
 
         if (!entity.isAlive()
                 || mc.player.squaredDistanceTo(entity) > range * range) {
@@ -287,6 +298,7 @@ public final class VisualRenderer {
             float b,
             float a
     ) {
+        if (box == null || !Double.isFinite(box.minX) || !Double.isFinite(box.minY) || !Double.isFinite(box.minZ) || !Double.isFinite(box.maxX) || !Double.isFinite(box.maxY) || !Double.isFinite(box.maxZ)) return;
         Box relative = box.offset(-camera.x, -camera.y, -camera.z);
 
         try {
@@ -297,70 +309,20 @@ public final class VisualRenderer {
         }
     }
 
-    private static void drawStorage(
-            net.minecraft.client.util.math.MatrixStack matrices,
-            VertexConsumer lines,
-            Vec3d camera,
-            StorageEspModule module,
-            MinecraftClient mc
-    ) {
-        int radius = (int) Math.ceil(clampRange(module.range.get()));
-        BlockPos center = mc.player.getBlockPos();
-
-        int minY = Math.max(
-                mc.world.getBottomY(),
-                center.getY() - radius
-        );
-
-        int maxY = Math.min(
-                mc.world.getTopY(
-                        net.minecraft.world.Heightmap.Type.WORLD_SURFACE,
-                        center.getX(),
-                        center.getZ()
-                ),
-                center.getY() + radius
-        );
-
-        double range = clampRange(module.range.get());
-        double rangeSquared = range * range;
-
-        for (int x = center.getX() - radius;
-             x <= center.getX() + radius; x++) {
-
-            for (int z = center.getZ() - radius;
-                 z <= center.getZ() + radius; z++) {
-
-                if (!mc.world.isChunkLoaded(x >> 4, z >> 4)) {
-                    continue;
-                }
-
-                for (int y = minY; y <= maxY; y++) {
-                    BlockPos pos = new BlockPos(x, y, z);
-
-                    if (mc.player.squaredDistanceTo(
-                            Vec3d.ofCenter(pos)) > rangeSquared) {
-                        continue;
-                    }
-
-                    BlockState state = mc.world.getBlockState(pos);
-
-                    if (isStorage(state)) {
-                        safeDrawBox(
-                                matrices,
-                                lines,
-                                new Box(pos).expand(0.002),
-                                camera,
-                                (float) (module.red.get() / 255.0),
-                                (float) (module.green.get() / 255.0),
-                                (float) (module.blue.get() / 255.0),
-                                0.95f
-                        );
-                    }
-                }
+    private static void drawStorage(net.minecraft.client.util.math.MatrixStack matrices, VertexConsumer lines, Vec3d camera, StorageEspModule module, MinecraftClient mc) {
+        double range = Math.min(STORAGE_RADIUS_CAP, clampRange(module.range.get())); int radius = (int)Math.ceil(range);
+        long tick = mc.world.getTime();
+        if (storageWorld != mc.world || tick < storageScanTick || tick-storageScanTick >= STORAGE_RESCAN_TICKS) {
+            java.util.ArrayList<BlockPos> found = new java.util.ArrayList<>(); BlockPos center = mc.player.getBlockPos();
+            int minY=Math.max(mc.world.getBottomY(),center.getY()-radius), maxY=Math.min(mc.world.getTopY(),center.getY()+radius); double r2=range*range;
+            for(int x=center.getX()-radius;x<=center.getX()+radius;x++) for(int z=center.getZ()-radius;z<=center.getZ()+radius;z++){
+                if(!mc.world.isChunkLoaded(x>>4,z>>4)) continue;
+                for(int y=minY;y<=maxY;y++){BlockPos pos=new BlockPos(x,y,z); if(mc.player.squaredDistanceTo(Vec3d.ofCenter(pos))<=r2 && isStorage(mc.world.getBlockState(pos))) found.add(pos.toImmutable());}
             }
+            storageCache=java.util.List.copyOf(found); storageWorld=mc.world; storageScanTick=tick;
         }
+        for(BlockPos pos:storageCache) if(mc.world.isChunkLoaded(pos)) safeDrawBox(matrices,lines,new Box(pos).expand(0.002),camera,(float)(module.red.get()/255.0),(float)(module.green.get()/255.0),(float)(module.blue.get()/255.0),0.95f);
     }
-
     private static boolean isStorage(BlockState state) {
         return state.isOf(Blocks.CHEST)
                 || state.isOf(Blocks.TRAPPED_CHEST)

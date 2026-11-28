@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Shared settings for entity outline modules. */
 public abstract class EntityEspModule extends Module {
-    public final NumberSetting range = addSetting(new NumberSetting("Range", "Maximum distance in blocks.", 64, 8, 128, 1));
+    public final NumberSetting range = addSetting(new NumberSetting("Range", "Maximum distance in blocks (storage ESP scan capped at 16).", 32, 8, 64, 1));
     public final NumberSetting red = addSetting(new NumberSetting("Red", "Outline red channel.", 166, 0, 255, 1));
     public final NumberSetting green = addSetting(new NumberSetting("Green", "Outline green channel.", 92, 0, 255, 1));
     public final NumberSetting blue = addSetting(new NumberSetting("Blue", "Outline blue channel.", 255, 0, 255, 1));
