@@ -13,6 +13,8 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.combat.AutoShieldBreakModule());
         modules.add(new dev.nova.client.module.impl.combat.AimAssistModule());
         modules.add(new dev.nova.client.module.impl.combat.TriggerbotModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoCrystalPlaceModule());
+        modules.add(new dev.nova.client.module.impl.combat.AutoCrystalBreakModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoWeaponModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoShieldModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoMaceModule());
@@ -33,6 +35,14 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.AutoShearsModule());
         modules.add(new dev.nova.client.module.impl.player.AutoFishingModule());
         modules.add(new dev.nova.client.module.impl.player.AutoTotemAlertPlusModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoAnchorSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoGlowstoneSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoCobwebSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoSwordSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoAxeSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoPearlSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoFoodSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoRocketSelectModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
