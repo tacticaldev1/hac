@@ -54,6 +54,16 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.AutoRailSelectModule());
         modules.add(new dev.nova.client.module.impl.player.AutoEnderChestSelectModule());
         modules.add(new dev.nova.client.module.impl.player.AutoShulkerSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.LowHealthAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowFoodAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowAirAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowDurabilityAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.ElytraDurabilityAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.InventorySpaceAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowPearlAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowCrystalAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowGappleAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.LowRocketAlertModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
