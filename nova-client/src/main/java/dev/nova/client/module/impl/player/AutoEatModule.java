@@ -5,6 +5,7 @@ import dev.nova.client.module.Module;
 import dev.nova.client.setting.NumberSetting;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
+import net.minecraft.component.DataComponentTypes;
 import net.minecraft.item.Items;
 import org.lwjgl.glfw.GLFW;
 
@@ -43,8 +44,10 @@ public final class AutoEatModule extends Module {
         float bestNutrition = -1;
         for (int i = 0; i < 9; i++) {
             ItemStack stack = client.player.getInventory().getStack(i);
-            if (stack.isEmpty() || !stack.getItem().getFoodComponent().isPresent()) continue;
-            float nutrition = stack.getItem().getFoodComponent().get().nutrition();
+            if (stack.isEmpty()) continue;
+            var food = stack.get(DataComponentTypes.FOOD);
+            if (food == null) continue;
+            float nutrition = food.nutrition();
             if (nutrition > bestNutrition) { bestNutrition = nutrition; best = i; }
         }
         return best;
