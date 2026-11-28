@@ -209,6 +209,42 @@ public final class NovaHud {
                 }
             }
 
+            if (options.showQuickAccess.get()) {
+                int slotWidth = 22;
+                int quickWidth = slotWidth * 9 + 8;
+                panel(ctx, left, y, quickWidth, options.quickAccessNames.get() ? 43 : 29, options.panelBackground.get());
+                ctx.fill(left, y, left + 3, y + (options.quickAccessNames.get() ? 43 : 29), accentColor);
+                for (int slot = 0; slot < 9; slot++) {
+                    ItemStack stack = client.player.getInventory().getStack(slot);
+                    int slotX = left + 5 + slot * slotWidth;
+                    boolean selected = client.player.getInventory().selectedSlot == slot;
+                    ctx.fill(slotX, y + 2, slotX + 20, y + 23, selected ? 0xFF563579 : 0xFF211A2C);
+                    if (!stack.isEmpty()) {
+                        ctx.drawItem(stack, slotX + 2, y + 3);
+                        if (stack.getCount() > 1) {
+                            String count = Integer.toString(stack.getCount());
+                            ctx.drawTextWithShadow(client.textRenderer, count,
+                                    slotX + 19 - client.textRenderer.getWidth(count), y + 14, TEXT);
+                        }
+                        if (options.quickAccessDurability.get() && stack.isDamageable()) {
+                            int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamage());
+                            int barWidth = Math.max(0, 16 * remaining / stack.getMaxDamage());
+                            ctx.fill(slotX + 2, y + 24, slotX + 18, y + 26, 0xFF493D50);
+                            ctx.fill(slotX + 2, y + 24, slotX + 2 + barWidth, y + 26,
+                                    remaining * 5 <= stack.getMaxDamage() ? 0xFFFF7777 : accentColor);
+                        }
+                        if (options.quickAccessNames.get()) {
+                            String itemName = client.textRenderer.trimToWidth(stack.getName().getString(), 20);
+                            ctx.drawCenteredTextWithShadow(client.textRenderer, itemName, slotX + 10, y + 29, MUTED);
+                        }
+                    } else if (options.quickAccessNames.get()) {
+                        ctx.drawCenteredTextWithShadow(client.textRenderer, "-", slotX + 10, y + 29, MUTED);
+                    }
+                    if (selected) ctx.fill(slotX, y + 27, slotX + 20, y + 28, accentColor);
+                }
+                y += options.quickAccessNames.get() ? 47 : 33;
+            }
+
             if (options.showKeystrokes.get()) {
                 drawKey(ctx, client, left, y, "W", client.options.forwardKey.isPressed(), options.panelBackground.get());
                 drawKey(ctx, client, left, y + 19, "A", client.options.leftKey.isPressed(), options.panelBackground.get());

@@ -37,6 +37,9 @@ public final class HudModule extends Module {
     public final BooleanSetting showLightLevel = addSetting(new BooleanSetting("Light Level", "Show block light at your feet.", false));
     public final BooleanSetting showBlockInfo = addSetting(new BooleanSetting("Target Block Info", "Show the name and coordinates of the block under your crosshair.", false));
     public final BooleanSetting showHeldDurability = addSetting(new BooleanSetting("Held Durability", "Show remaining durability of the held item.", false));
+    public final BooleanSetting showQuickAccess = addSetting(new BooleanSetting("Quick Access HUD", "Show the nine hotbar slots with item counts.", false));
+    public final BooleanSetting quickAccessNames = addSetting(new BooleanSetting("Quick Access Names", "Show item names below the hotbar preview.", false));
+    public final BooleanSetting quickAccessDurability = addSetting(new BooleanSetting("Quick Access Durability", "Show durability bars for hotbar tools and armour.", true));
     public final NumberSetting hudX = addSetting(new NumberSetting("HUD X", "Horizontal position of the main HUD stack (screen per-mille).", 8, 0, 1000, 1));
     public final NumberSetting hudY = addSetting(new NumberSetting("HUD Y", "Vertical position of the main HUD stack (screen per-mille).", 8, 0, 1000, 1));
     public final NumberSetting modulesX = addSetting(new NumberSetting("Modules X", "Right edge of the active-module list (screen per-mille).", 992, 0, 1000, 1));
