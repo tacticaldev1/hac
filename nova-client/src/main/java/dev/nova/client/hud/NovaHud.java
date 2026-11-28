@@ -156,22 +156,37 @@ public final class NovaHud {
 
             if (options.showArmor.get()) {
                 int x = left;
-                panel(ctx, x, y, 104, 24, options.panelBackground.get());
+                boolean detailed = options.showArmorStatus.get();
+                panel(ctx, x, y, 104, detailed ? 39 : 24, options.panelBackground.get());
                 // Inventory armor order is boots, leggings, chestplate, helmet.
                 for (int i = 3; i >= 0; i--) {
                     ItemStack stack = client.player.getInventory().armor.get(i);
+                    int column = 3 - i;
+                    int cellX = x + 4 + column * 24;
                     if (!stack.isEmpty()) {
-                        ctx.drawItem(stack, x + 4 + (3 - i) * 24, y + 3);
+                        ctx.drawItem(stack, cellX, y + 3);
                         if (stack.isDamageable()) {
                             int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamage());
                             int percent = (int)Math.round(100.0 * remaining / stack.getMaxDamage());
+                            boolean low = percent <= options.armorWarningThreshold.get();
                             ctx.drawText(client.textRenderer, percent + "%",
-                                    x + 3 + (3 - i) * 24, y + 15,
-                                    percent <= 20 ? 0xFFFF7777 : MUTED, false);
+                                    cellX - 1, y + 15, low ? 0xFFFF7777 : MUTED, false);
+                            if (detailed) {
+                                ctx.fill(cellX, y + 27, cellX + 18, y + 30, 0xFF493D50);
+                                int bar = Math.max(0, 18 * remaining / stack.getMaxDamage());
+                                ctx.fill(cellX, y + 27, cellX + bar, y + 30,
+                                        low ? 0xFFFF5555 : accentColor);
+                                if (low) ctx.drawText(client.textRenderer, "!",
+                                        cellX + 7, y + 30, 0xFFFF7777, false);
+                            }
+                        } else if (detailed) {
+                            ctx.drawText(client.textRenderer, "∞", cellX + 5, y + 27, MUTED, false);
                         }
+                    } else if (detailed) {
+                        ctx.fill(cellX + 2, y + 9, cellX + 16, y + 21, 0xFF211A2C);
                     }
                 }
-                y += 28;
+                y += detailed ? 43 : 28;
             }
 
             InventoryCounterModule counter = NovaClient.MODULES.find("Inventory Counter")
