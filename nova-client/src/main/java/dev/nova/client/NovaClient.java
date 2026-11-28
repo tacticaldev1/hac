@@ -25,11 +25,13 @@ public final class NovaClient implements ClientModInitializer {
     private static KeyBinding clickGuiKey;
     private static KeyBinding hudEditorKey;
     private static KeyBinding inventorySearchKey;
+    private static KeyBinding inventoryOrganizerKey;
     private static final Set<Integer> HELD_KEYS = new HashSet<>();
     @Override public void onInitializeClient() {
         clickGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.nova.clickgui", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "key.category.nova"));
         hudEditorKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.nova.hud_editor", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F10, "key.category.nova"));
         inventorySearchKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.nova.inventory_search", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, "key.category.nova"));
+        inventoryOrganizerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.nova.inventory_organizer", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.category.nova"));
         CONFIG.load(MODULES);
         dev.nova.client.friend.FriendManager.load();
         dev.nova.client.friend.EnemyManager.load();
@@ -38,6 +40,9 @@ public final class NovaClient implements ClientModInitializer {
             while (hudEditorKey.wasPressed()) client.setScreen(new HudEditorScreen());
             while (inventorySearchKey.wasPressed()) {
                 if (client.player != null) client.setScreen(new dev.nova.client.ui.InventorySearchScreen());
+            }
+            while (inventoryOrganizerKey.wasPressed()) {
+                if (client.player != null) client.setScreen(new dev.nova.client.ui.InventoryOrganizerScreen());
             }
             MODULES.tick();
             dev.nova.client.hud.TotemPopTracker.tick(client);
