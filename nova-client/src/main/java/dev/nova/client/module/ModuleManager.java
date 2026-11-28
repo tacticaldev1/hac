@@ -74,6 +74,15 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.LowShieldAlertModule());
         modules.add(new dev.nova.client.module.impl.player.ArmorDurabilityAlertModule());
         modules.add(new dev.nova.client.module.impl.player.ShieldDurabilityAlertModule());
+        modules.add(new dev.nova.client.module.impl.player.SafeAnchorSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.PearlClutchSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.WindChargeClutchSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.WindChargeCombatSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.TridentLungeSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.MilkBucketSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.FireResistancePotionSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AnvilSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.CraftingTableSelectModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
