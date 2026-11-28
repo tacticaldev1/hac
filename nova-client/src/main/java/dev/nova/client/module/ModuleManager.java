@@ -12,6 +12,7 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.combat.WTapModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoShieldBreakModule());
         modules.add(new dev.nova.client.module.impl.combat.AimAssistModule());
+        modules.add(new dev.nova.client.module.impl.combat.HitflickModule());
         modules.add(new dev.nova.client.module.impl.combat.TriggerbotModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoCrystalPlaceModule());
         modules.add(new dev.nova.client.module.impl.combat.AutoCrystalBreakModule());
