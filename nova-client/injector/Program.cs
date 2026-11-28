@@ -1,7 +1,10 @@
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
 using System.Windows.Forms;
 
 namespace NOVA.Launcher;
@@ -19,7 +22,8 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string ReleaseBase = "https://github.com/tacticaldev1/hac/releases/latest/download/";
-    private const string FabricInstallerUrl = "https://fabricmc.net/use/installer/";
+    private const string MinecraftVersion = "1.21.4";
+    private const string LoaderVersion = "0.16.10";
     private static readonly HttpClient Http = CreateHttpClient();
     private readonly Label status = new()
     {
@@ -28,7 +32,7 @@ internal sealed class LauncherForm : Form
         Dock = DockStyle.Fill,
         TextAlign = ContentAlignment.MiddleCenter
     };
-    private readonly Button installButton = MakeButton("INSTALL NOVA");
+    private readonly Button installButton = MakeButton("INSTALL & SET UP NOVA");
     private readonly Button launchButton = MakeButton("OPEN MINECRAFT");
     private readonly ProgressBar progress = new() { Dock = DockStyle.Bottom, Height = 9, Style = ProgressBarStyle.Marquee, Visible = false };
     private readonly string minecraftDirectory =
@@ -64,7 +68,7 @@ internal sealed class LauncherForm : Form
         };
         var footer = new Label
         {
-            Text = "No telemetry • No Microsoft sign-in handling • No credentials stored\r\nInstalls NOVA and Fabric API into your local Minecraft mods folder.",
+            Text = "No telemetry • No Microsoft sign-in handling • No credentials stored\r\nSets up Fabric, NOVA and Fabric API automatically.",
             ForeColor = Color.Gray,
             Dock = DockStyle.Bottom,
             Height = 55,
@@ -86,7 +90,7 @@ internal sealed class LauncherForm : Form
         content.Controls.Add(launchButton, 0, 2);
         content.Controls.Add(new Label
         {
-            Text = "Installation requires your approval. Existing NOVA/Fabric API files are backed up before replacement.\r\nMinecraft is opened through its official launcher so you remain in control of sign-in.",
+            Text = "One-click setup installs the Fabric profile and NOVA files.\r\nYou'll sign in and press Play in the official Minecraft Launcher.",
             ForeColor = Color.DarkGray,
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter
@@ -114,7 +118,7 @@ internal sealed class LauncherForm : Form
 
     private static HttpClient CreateHttpClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("NOVA-Launcher/1.0");
         return client;
     }
@@ -129,9 +133,9 @@ internal sealed class LauncherForm : Form
         }
 
         var approval = MessageBox.Show(
-            "NOVA Launcher will download NOVA and Fabric API from the official NOVA GitHub release and place them in:\r\n\r\n" +
-            Path.Combine(minecraftDirectory, "mods") +
-            "\r\n\r\nExisting files with the same names will be backed up. No account details are accessed. Continue?",
+            "NOVA Launcher will download and install Fabric Loader " + LoaderVersion + " for Minecraft " + MinecraftVersion +
+            ", NOVA and Fabric API into:\r\n\r\n" + minecraftDirectory +
+            "\r\n\r\nA Java 21 runtime may also be downloaded from Eclipse Adoptium if needed. Existing NOVA/Fabric API files will be backed up. Continue?",
             "Approve NOVA installation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (approval != DialogResult.Yes) return;
 
@@ -140,32 +144,32 @@ internal sealed class LauncherForm : Form
         try
         {
             Directory.CreateDirectory(temp);
+            SetStatus("Checking Java 21 runtime...");
+            var java = await EnsureJava21Async(temp);
+
+            SetStatus("Installing Fabric Loader " + LoaderVersion + "...");
+            await InstallFabricAsync(java, temp);
+
             SetStatus("Downloading release checksums...");
             var checksumsPath = Path.Combine(temp, "SHA256SUMS");
             await DownloadAsync(ReleaseBase + "SHA256SUMS", checksumsPath);
-
             var checksums = ParseChecksums(await File.ReadAllTextAsync(checksumsPath));
-            var files = new[]
-            {
-                (Name: "nova-client.jar", Destination: "nova-client.jar"),
-                (Name: "fabric-api.jar", Destination: "fabric-api.jar")
-            };
 
             var mods = Path.Combine(minecraftDirectory, "mods");
             Directory.CreateDirectory(mods);
-            foreach (var file in files)
+            foreach (var fileName in new[] { "nova-client.jar", "fabric-api.jar" })
             {
-                SetStatus("Downloading " + file.Name + "...");
-                var downloaded = Path.Combine(temp, file.Name);
-                await DownloadAsync(ReleaseBase + file.Name, downloaded);
-                if (!checksums.TryGetValue(file.Name, out var expected))
-                    throw new InvalidDataException("The release checksum file does not contain " + file.Name + ".");
+                SetStatus("Downloading and verifying " + fileName + "...");
+                var downloaded = Path.Combine(temp, fileName);
+                await DownloadAsync(ReleaseBase + fileName, downloaded);
+                if (!checksums.TryGetValue(fileName, out var expected))
+                    throw new InvalidDataException("The release checksum file does not contain " + fileName + ".");
                 await using var hashStream = File.OpenRead(downloaded);
                 var actual = Convert.ToHexString(await SHA256.HashDataAsync(hashStream)).ToLowerInvariant();
                 if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(expected)))
-                    throw new InvalidDataException("The downloaded " + file.Name + " failed SHA-256 verification. No file was installed.");
+                    throw new InvalidDataException("The downloaded " + fileName + " failed SHA-256 verification. No file was installed.");
 
-                var destination = Path.Combine(mods, file.Destination);
+                var destination = Path.Combine(mods, fileName);
                 if (File.Exists(destination))
                 {
                     var backup = destination + ".backup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
@@ -174,22 +178,13 @@ internal sealed class LauncherForm : Form
                 File.Copy(downloaded, destination, true);
             }
 
-            SetStatus("NOVA and Fabric API installed.");
-            var fabricFound = Directory.Exists(Path.Combine(minecraftDirectory, "versions")) &&
-                Directory.GetDirectories(Path.Combine(minecraftDirectory, "versions"))
-                    .Any(x => Path.GetFileName(x).StartsWith("fabric-loader-", StringComparison.OrdinalIgnoreCase) &&
-                              Path.GetFileName(x).Contains("1.21.4", StringComparison.OrdinalIgnoreCase));
-
-            var message = fabricFound
-                ? "NOVA and Fabric API were installed successfully. Open Minecraft Launcher, choose your Fabric 1.21.4 profile, and press Play."
-                : "NOVA and Fabric API were installed successfully. You still need Fabric Loader for Minecraft 1.21.4. Open the Fabric installer, install Fabric for 1.21.4, then use the official Minecraft Launcher to play.";
-            var result = MessageBox.Show(message + "\r\n\r\nOpen the official Minecraft Launcher now?",
-                "NOVA installation complete", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (result == DialogResult.Yes)
-            {
-                if (!fabricFound) Process.Start(new ProcessStartInfo(FabricInstallerUrl) { UseShellExecute = true });
-                OpenMinecraftLauncher();
-            }
+            SetStatus("NOVA and Fabric installed. Opening Minecraft Launcher...");
+            var result = MessageBox.Show(
+                "Setup completed. Fabric Loader " + LoaderVersion + ", NOVA and Fabric API are installed.\r\n\r\n" +
+                "The official Minecraft Launcher will open. Choose the Fabric " + MinecraftVersion + " profile, sign in if asked, and press Play.",
+                "NOVA is ready", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+            if (result == DialogResult.OK) OpenMinecraftLauncher();
+            SetStatus("Ready. Select the Fabric " + MinecraftVersion + " profile in Minecraft Launcher and press Play.");
         }
         catch (Exception ex)
         {
@@ -201,6 +196,82 @@ internal sealed class LauncherForm : Form
             try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
             SetBusy(false);
         }
+    }
+
+    private async Task<string> EnsureJava21Async(string temp)
+    {
+        var existing = FindJava21();
+        if (existing != null) return existing;
+
+        SetStatus("Downloading Java 21 runtime (one-time setup)...");
+        var api = "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&heap_size=normal&image_type=jre&jvm_impl=hotspot&os=windows&page_size=1";
+        using var response = await Http.GetAsync(api);
+        response.EnsureSuccessStatusCode();
+        using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+        var link = json.RootElement[0].GetProperty("binary").GetProperty("package").GetProperty("link").GetString();
+        if (string.IsNullOrWhiteSpace(link)) throw new InvalidDataException("Eclipse Adoptium did not provide a Java 21 download.");
+        var zip = Path.Combine(temp, "java21.zip");
+        await DownloadAsync(link, zip);
+        var installDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NOVA", "runtime21");
+        Directory.CreateDirectory(installDir);
+        ZipFile.ExtractToDirectory(zip, installDir, true);
+        var java = Directory.GetFiles(installDir, "java.exe", SearchOption.AllDirectories)
+            .FirstOrDefault(x => string.Equals(Path.GetFileName(Path.GetDirectoryName(x)), "bin", StringComparison.OrdinalIgnoreCase));
+        if (java == null) throw new FileNotFoundException("Java 21 was downloaded but java.exe could not be located.");
+        return java;
+    }
+
+    private static string? FindJava21()
+    {
+        try
+        {
+            var start = new ProcessStartInfo("java", "-version") { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true, CreateNoWindow = true };
+            using var p = Process.Start(start);
+            if (p != null)
+            {
+                var output = p.StandardError.ReadToEnd() + p.StandardOutput.ReadToEnd();
+                p.WaitForExit(10000);
+                if (output.Contains("21.") || output.Contains("version \"21") || output.Contains("openjdk 21"))
+                    return "java";
+            }
+        }
+        catch { }
+        var local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NOVA", "runtime21");
+        if (Directory.Exists(local))
+        {
+            var found = Directory.GetFiles(local, "java.exe", SearchOption.AllDirectories)
+                .FirstOrDefault(x => string.Equals(Path.GetFileName(Path.GetDirectoryName(x)), "bin", StringComparison.OrdinalIgnoreCase));
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private async Task InstallFabricAsync(string java, string temp)
+    {
+        var metadataUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/maven-metadata.xml";
+        using var response = await Http.GetAsync(metadataUrl);
+        response.EnsureSuccessStatusCode();
+        var xml = XDocument.Parse(await response.Content.ReadAsStringAsync());
+        var version = xml.Root?.Element("versioning")?.Element("release")?.Value
+            ?? xml.Root?.Element("versioning")?.Element("latest")?.Value;
+        if (string.IsNullOrWhiteSpace(version)) throw new InvalidDataException("Could not determine the current Fabric installer version.");
+        var installer = Path.Combine(temp, "fabric-installer.jar");
+        var url = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/" + version + "/fabric-installer-" + version + ".jar";
+        await DownloadAsync(url, installer);
+
+        var start = new ProcessStartInfo(java) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, WorkingDirectory = temp };
+        foreach (var arg in new[] { "-jar", installer, "client", "-dir", minecraftDirectory, "-mcversion", MinecraftVersion, "-loader", LoaderVersion })
+            start.ArgumentList.Add(arg);
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Fabric installer.");
+        var stdout = process.StandardOutput.ReadToEndAsync();
+        var stderr = process.StandardError.ReadToEndAsync();
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        try { await process.WaitForExitAsync(cts.Token); }
+        catch (OperationCanceledException) { try { process.Kill(true); } catch { } throw new TimeoutException("Fabric installation timed out."); }
+        var output = (await stdout) + Environment.NewLine + (await stderr);
+        if (process.ExitCode != 0) throw new InvalidOperationException("Fabric installer failed:\r\n" + Tail(output, 3000));
+        var profile = Path.Combine(minecraftDirectory, "versions", "fabric-loader-" + LoaderVersion + "-" + MinecraftVersion);
+        if (!Directory.Exists(profile)) throw new InvalidOperationException("Fabric installer exited without creating the expected profile. Details:\r\n" + Tail(output, 3000));
     }
 
     private static Dictionary<string, string> ParseChecksums(string text)
@@ -246,7 +317,7 @@ internal sealed class LauncherForm : Form
         var launcher = candidates.FirstOrDefault(File.Exists);
         if (launcher is null)
         {
-            MessageBox.Show("Minecraft Launcher was not found automatically. Open it from the Windows Start menu, choose Minecraft: Java Edition, then select the Fabric 1.21.4 profile.",
+            MessageBox.Show("NOVA is installed. Open Minecraft Launcher from the Windows Start menu, choose the Fabric " + MinecraftVersion + " profile, sign in if needed, and press Play.",
                 "Open Minecraft Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -271,4 +342,6 @@ internal sealed class LauncherForm : Form
         progress.Visible = busy;
         Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
     }
+
+    private static string Tail(string value, int max) => value.Length <= max ? value : value[^max..];
 }
