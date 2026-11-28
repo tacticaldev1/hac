@@ -143,14 +143,30 @@ public final class NovaHud {
             }
 
             if (options.showEffects.get() && !client.player.getStatusEffects().isEmpty()) {
+                int warningTicks = (int) options.effectWarningSeconds.get() * 20;
                 for (var effect : client.player.getStatusEffects()) {
                     String effectName = effect.getEffectType().value().getName().getString();
                     int amplifier = effect.getAmplifier() + 1;
-                    String duration = formatDuration(effect.getDuration());
-                    drawPill(ctx, client, left, y,
-                            effectName + " " + amplifier + "  " + duration,
+                    int ticks = effect.getDuration();
+                    boolean warning = ticks >= 0 && ticks <= warningTicks;
+                    String duration = formatDuration(ticks);
+                    String label = effectName + " " + amplifier + "  " + duration + (warning ? " !" : "");
+                    int width = client.textRenderer.getWidth(label) + 12;
+                    panel(ctx, left, y, width, options.effectDurationBars.get() ? 20 : 15,
                             options.panelBackground.get());
-                    y += 18;
+                    ctx.fill(left, y, left + 3, y + (options.effectDurationBars.get() ? 20 : 15),
+                            warning ? 0xFFFF5555 : accentColor);
+                    ctx.drawTextWithShadow(client.textRenderer, label, left + 7, y + 3,
+                            warning ? 0xFFFF9999 : TEXT);
+                    if (options.effectDurationBars.get()) {
+                        int barWidth = Math.max(0, width - 14);
+                        int fillWidth = ticks < 0 ? barWidth
+                                : Math.max(0, Math.min(barWidth, (int)(barWidth * (double) ticks / Math.max(1, warningTicks))));
+                        ctx.fill(left + 7, y + 16, left + 7 + barWidth, y + 18, 0xFF493D50);
+                        ctx.fill(left + 7, y + 16, left + 7 + fillWidth, y + 18,
+                                warning ? 0xFFFF5555 : accentColor);
+                    }
+                    y += options.effectDurationBars.get() ? 23 : 18;
                 }
             }
 

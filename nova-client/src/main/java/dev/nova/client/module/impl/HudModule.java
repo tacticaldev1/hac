@@ -31,6 +31,8 @@ public final class HudModule extends Module {
     public final BooleanSetting showClock = addSetting(new BooleanSetting("World Clock", "Show the in-game day time.", false));
     public final BooleanSetting showDirection = addSetting(new BooleanSetting("Direction", "Show the direction you are facing.", false));
     public final BooleanSetting showEffects = addSetting(new BooleanSetting("Status Effects", "Show active potion effects and remaining time.", false));
+    public final BooleanSetting effectDurationBars = addSetting(new BooleanSetting("Effect Duration Bars", "Show a remaining-time bar for each active status effect.", true));
+    public final NumberSetting effectWarningSeconds = addSetting(new NumberSetting("Effect Warning Seconds", "Highlight effects when their remaining time falls below this many seconds.", 15, 1, 120, 1));
     public final BooleanSetting showBiome = addSetting(new BooleanSetting("Biome", "Show the biome at your current position.", false));
     public final BooleanSetting showDimension = addSetting(new BooleanSetting("Dimension", "Show the current dimension identifier.", false));
     public final BooleanSetting showSpeed = addSetting(new BooleanSetting("Speed", "Show horizontal movement speed in blocks per second.", false));
