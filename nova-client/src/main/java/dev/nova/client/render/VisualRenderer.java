@@ -2,6 +2,7 @@
 package dev.nova.client.render;
 
 import dev.nova.client.NovaClient;
+import dev.nova.client.module.Module;
 import dev.nova.client.module.impl.visual.*;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -121,7 +122,7 @@ public final class VisualRenderer {
         }
     }
 
-    private static boolean active(EntityEspModule module) {
+    private static boolean active(Module module) {
         return module != null && module.enabled();
     }
 
@@ -314,7 +315,7 @@ public final class VisualRenderer {
         long tick = mc.world.getTime();
         if (storageWorld != mc.world || tick < storageScanTick || tick-storageScanTick >= STORAGE_RESCAN_TICKS) {
             java.util.ArrayList<BlockPos> found = new java.util.ArrayList<>(); BlockPos center = mc.player.getBlockPos();
-            int minY=Math.max(mc.world.getBottomY(),center.getY()-radius), maxY=Math.min(mc.world.getTopY(),center.getY()+radius); double r2=range*range;
+            int minY=Math.max(mc.world.getBottomY(),center.getY()-radius), maxY=center.getY()+radius; double r2=range*range;
             for(int x=center.getX()-radius;x<=center.getX()+radius;x++) for(int z=center.getZ()-radius;z<=center.getZ()+radius;z++){
                 if(!mc.world.isChunkLoaded(x>>4,z>>4)) continue;
                 for(int y=minY;y<=maxY;y++){BlockPos pos=new BlockPos(x,y,z); if(mc.player.squaredDistanceTo(Vec3d.ofCenter(pos))<=r2 && isStorage(mc.world.getBlockState(pos))) found.add(pos.toImmutable());}
