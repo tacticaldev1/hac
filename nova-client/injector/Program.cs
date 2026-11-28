@@ -1,93 +1,229 @@
 using System.Diagnostics;
-using System.Text.Json;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Windows.Forms;
 
-namespace NOVA.Injector;
+namespace NOVA.Launcher;
 
 internal static class Program
 {
     [STAThread]
-    static void Main()
+    private static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        Application.Run(new LauncherForm());
     }
 }
 
-internal sealed class MainForm : Form
+internal sealed class LauncherForm : Form
 {
-    private readonly Label status = new() { ForeColor = Color.Gainsboro, AutoSize = true, Text = "Ready to prepare NOVA." };
-    private readonly Button inject = new() { Text = "INJECT", Height = 68, Dock = DockStyle.Top, BackColor = Color.FromArgb(126, 62, 220), ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 19, FontStyle.Bold) };
-    private readonly string projectRoot;
-
-    public MainForm()
+    private const string ReleaseBase = "https://github.com/tacticaldev1/hac/releases/latest/download/";
+    private const string FabricInstallerUrl = "https://fabricmc.net/use/installer/";
+    private static readonly HttpClient Http = CreateHttpClient();
+    private readonly Label status = new()
     {
-        projectRoot = FindProjectRoot();
-        Text = "NOVA Injector";
-        Width = 540; Height = 390; MinimumSize = new Size(500, 350);
-        BackColor = Color.FromArgb(17, 13, 25);
+        Text = "Ready. Install NOVA for Minecraft Java 1.21.4.",
+        ForeColor = Color.Gainsboro,
+        Dock = DockStyle.Fill,
+        TextAlign = ContentAlignment.MiddleCenter
+    };
+    private readonly Button installButton = MakeButton("INSTALL NOVA");
+    private readonly Button launchButton = MakeButton("OPEN MINECRAFT");
+    private readonly ProgressBar progress = new() { Dock = DockStyle.Bottom, Height = 9, Style = ProgressBarStyle.Marquee, Visible = false };
+    private readonly string minecraftDirectory =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
+
+    public LauncherForm()
+    {
+        Text = "NOVA Launcher";
+        Width = 560;
+        Height = 430;
+        MinimumSize = new Size(520, 390);
+        BackColor = Color.FromArgb(16, 12, 24);
         ForeColor = Color.White;
         StartPosition = FormStartPosition.CenterScreen;
-        var title = new Label { Text = "N O V A", Font = new Font("Segoe UI", 25, FontStyle.Bold), ForeColor = Color.FromArgb(199, 160, 255), Dock = DockStyle.Top, Height = 65, TextAlign = ContentAlignment.MiddleCenter };
-        var subtitle = new Label { Text = "MINECRAFT JAVA 1.21.4  •  FABRIC", ForeColor = Color.Silver, Dock = DockStyle.Top, Height = 34, TextAlign = ContentAlignment.MiddleCenter };
-        var footer = new Label { Text = "Uses your official Minecraft installation and sign-in.\r\nNo account credentials are requested or stored.", ForeColor = Color.Gray, Dock = DockStyle.Bottom, Height = 55, TextAlign = ContentAlignment.MiddleCenter };
-        var panel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(35, 15, 35, 15) };
-        inject.Click += async (_, _) => await InstallAndLaunch();
-        panel.Controls.Add(inject);
-        status.Dock = DockStyle.Bottom; status.Height = 55; status.TextAlign = ContentAlignment.MiddleCenter;
-        Controls.Add(panel); Controls.Add(status); Controls.Add(footer); Controls.Add(subtitle); Controls.Add(title);
+        Font = new Font("Segoe UI", 10);
+
+        var title = new Label
+        {
+            Text = "N O V A",
+            Font = new Font("Segoe UI", 31, FontStyle.Bold),
+            ForeColor = Color.FromArgb(197, 155, 255),
+            Dock = DockStyle.Top,
+            Height = 82,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+        var subtitle = new Label
+        {
+            Text = "CLIENT LAUNCHER  •  MINECRAFT JAVA 1.21.4",
+            ForeColor = Color.Silver,
+            Dock = DockStyle.Top,
+            Height = 34,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+        var footer = new Label
+        {
+            Text = "No telemetry • No Microsoft sign-in handling • No credentials stored\r\nInstalls NOVA and Fabric API into your local Minecraft mods folder.",
+            ForeColor = Color.Gray,
+            Dock = DockStyle.Bottom,
+            Height = 55,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+        var content = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            Padding = new Padding(42, 12, 42, 12),
+            ColumnCount = 1,
+            RowCount = 4
+        };
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 54));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 55));
+        content.Controls.Add(status, 0, 0);
+        content.Controls.Add(installButton, 0, 1);
+        content.Controls.Add(launchButton, 0, 2);
+        content.Controls.Add(new Label
+        {
+            Text = "Installation requires your approval. Existing NOVA/Fabric API files are backed up before replacement.\r\nMinecraft is opened through its official launcher so you remain in control of sign-in.",
+            ForeColor = Color.DarkGray,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter
+        }, 0, 3);
+
+        installButton.Click += async (_, _) => await InstallAsync();
+        launchButton.Click += (_, _) => OpenMinecraftLauncher();
+        Controls.Add(content);
+        Controls.Add(progress);
+        Controls.Add(footer);
+        Controls.Add(subtitle);
+        Controls.Add(title);
     }
 
-    private async Task InstallAndLaunch()
+    private static Button MakeButton(string text) => new()
     {
-        inject.Enabled = false;
+        Text = text,
+        Dock = DockStyle.Fill,
+        BackColor = Color.FromArgb(112, 55, 190),
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI", 15, FontStyle.Bold),
+        Cursor = Cursors.Hand
+    };
+
+    private static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromMinutes(3) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("NOVA-Launcher/1.0");
+        return client;
+    }
+
+    private async Task InstallAsync()
+    {
+        if (!Directory.Exists(minecraftDirectory))
+        {
+            MessageBox.Show("Minecraft Java Edition was not found. Install it and run the official launcher once, then try again.",
+                "Minecraft not found", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var approval = MessageBox.Show(
+            "NOVA Launcher will download NOVA and Fabric API from the official NOVA GitHub release and place them in:\r\n\r\n" +
+            Path.Combine(minecraftDirectory, "mods") +
+            "\r\n\r\nExisting files with the same names will be backed up. No account details are accessed. Continue?",
+            "Approve NOVA installation", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (approval != DialogResult.Yes) return;
+
+        SetBusy(true);
+        var temp = Path.Combine(Path.GetTempPath(), "NOVA-Setup-" + Guid.NewGuid().ToString("N"));
         try
         {
-            SetStatus("Checking Java 21 and Gradle...");
-            if (!Directory.Exists(projectRoot)) throw new Exception("Could not find the nova-client project folder. Keep this injector folder inside the extracted NOVA project.");
-            var mc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ".minecraft");
-            if (!Directory.Exists(mc)) throw new Exception("Minecraft folder not found at " + mc + ". Install/run Minecraft once using the official launcher.");
-            var java = await Run("java", "-version", projectRoot, 15000);
-            if (java.ExitCode != 0 || !java.Output.Contains("21")) throw new Exception("Java 21 was not detected. Install Temurin JDK 21 and reopen NOVA Injector.");
-            SetStatus("Building NOVA mod. First build can take several minutes...");
-            var gradleBat = FindGradleBat();
-            var build = await Run("cmd.exe", $"/c \"\"{gradleBat}\" --no-daemon clean build\"", projectRoot, 600000);
-            if (build.ExitCode != 0) throw new Exception("Gradle build failed:\r\n" + Tail(build.Output, 2200));
-            var libs = Path.Combine(projectRoot, "build", "libs");
-            var jar = Directory.Exists(libs) ? Directory.GetFiles(libs, "*.jar").Where(x => !x.EndsWith("-sources.jar", StringComparison.OrdinalIgnoreCase) && !x.EndsWith("-javadoc.jar", StringComparison.OrdinalIgnoreCase)).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() : null;
-            if (jar is null) throw new Exception("Build finished but no mod JAR was found in build\\libs.");
-            var mods = Path.Combine(mc, "mods");
+            Directory.CreateDirectory(temp);
+            SetStatus("Downloading release checksums...");
+            var checksumsPath = Path.Combine(temp, "SHA256SUMS");
+            await DownloadAsync(ReleaseBase + "SHA256SUMS", checksumsPath);
+
+            var checksums = ParseChecksums(await File.ReadAllTextAsync(checksumsPath));
+            var files = new[]
+            {
+                (Name: "nova-client.jar", Destination: "nova-client.jar"),
+                (Name: "fabric-api.jar", Destination: "fabric-api.jar")
+            };
+
+            var mods = Path.Combine(minecraftDirectory, "mods");
             Directory.CreateDirectory(mods);
-            var dest = Path.Combine(mods, Path.GetFileName(jar));
-            if (File.Exists(dest)) File.Copy(dest, dest + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
-            File.Copy(jar, dest, true);
-            SetStatus("NOVA installed. Opening official Minecraft Launcher...");
-            var launcher = FindOfficialLauncher();
-            if (launcher is null)
-                throw new Exception("NOVA was installed successfully, but the official Minecraft Launcher could not be located. Open 'Minecraft Launcher' from the Windows Start menu yourself, choose Minecraft: Java Edition, then select your Fabric 1.21.4 profile and press Play. The app will not use the ambiguous Minecraft URL protocol, which Windows may route to Bedrock.");
-            Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = true });
-            MessageBox.Show("NOVA was installed into .minecraft\\mods and the official Minecraft Launcher was opened.\r\n\r\nChoose Minecraft: Java Edition, select your Fabric 1.21.4 profile and press Play. Make sure Fabric API is installed too.", "NOVA installed", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            SetStatus("Installed. Choose Java Edition and Fabric 1.21.4 in the official launcher, then press Play.");
+            foreach (var file in files)
+            {
+                SetStatus("Downloading " + file.Name + "...");
+                var downloaded = Path.Combine(temp, file.Name);
+                await DownloadAsync(ReleaseBase + file.Name, downloaded);
+                if (!checksums.TryGetValue(file.Name, out var expected))
+                    throw new InvalidDataException("The release checksum file does not contain " + file.Name + ".");
+                var actual = Convert.ToHexString(await SHA256.HashDataAsync(File.OpenRead(downloaded))).ToLowerInvariant();
+                if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(expected)))
+                    throw new InvalidDataException("The downloaded " + file.Name + " failed SHA-256 verification. No file was installed.");
+
+                var destination = Path.Combine(mods, file.Destination);
+                if (File.Exists(destination))
+                {
+                    var backup = destination + ".backup-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    File.Copy(destination, backup, false);
+                }
+                File.Copy(downloaded, destination, true);
+            }
+
+            SetStatus("NOVA and Fabric API installed.");
+            var fabricFound = Directory.Exists(Path.Combine(minecraftDirectory, "versions")) &&
+                Directory.GetDirectories(Path.Combine(minecraftDirectory, "versions"))
+                    .Any(x => Path.GetFileName(x).StartsWith("fabric-loader-", StringComparison.OrdinalIgnoreCase) &&
+                              Path.GetFileName(x).Contains("1.21.4", StringComparison.OrdinalIgnoreCase));
+
+            var message = fabricFound
+                ? "NOVA and Fabric API were installed successfully. Open Minecraft Launcher, choose your Fabric 1.21.4 profile, and press Play."
+                : "NOVA and Fabric API were installed successfully. You still need Fabric Loader for Minecraft 1.21.4. Open the Fabric installer, install Fabric for 1.21.4, then use the official Minecraft Launcher to play.";
+            var result = MessageBox.Show(message + "\r\n\r\nOpen the official Minecraft Launcher now?",
+                "NOVA installation complete", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (result == DialogResult.Yes)
+            {
+                if (!fabricFound) Process.Start(new ProcessStartInfo(FabricInstallerUrl) { UseShellExecute = true });
+                OpenMinecraftLauncher();
+            }
         }
         catch (Exception ex)
         {
-            SetStatus("Setup stopped — see details.");
-            MessageBox.Show(ex.Message, "NOVA Injector", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus("Setup could not finish. See details.");
+            MessageBox.Show(ex.Message, "NOVA Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
-        finally { inject.Enabled = true; }
-    }
-
-    private static string FindProjectRoot()
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir != null)
+        finally
         {
-            if (File.Exists(Path.Combine(dir.FullName, "settings.gradle")) && Directory.Exists(Path.Combine(dir.FullName, "src"))) return dir.FullName;
-            dir = dir.Parent;
+            try { if (Directory.Exists(temp)) Directory.Delete(temp, true); } catch { }
+            SetBusy(false);
         }
-        return Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
     }
 
-    private static string? FindOfficialLauncher()
+    private static Dictionary<string, string> ParseChecksums(string text)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2 && parts[0].Length == 64)
+                result[parts[^1].TrimStart('*')] = parts[0].ToLowerInvariant();
+        }
+        return result;
+    }
+
+    private static async Task DownloadAsync(string url, string destination)
+    {
+        using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+        response.EnsureSuccessStatusCode();
+        await using var input = await response.Content.ReadAsStreamAsync();
+        await using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
+        await input.CopyToAsync(output);
+    }
+
+    private void OpenMinecraftLauncher()
     {
         var candidates = new List<string>
         {
@@ -95,49 +231,43 @@ internal sealed class MainForm : Form
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Minecraft Launcher", "MinecraftLauncher.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Minecraft Launcher", "MinecraftLauncher.exe")
         };
-        // Also check the user's Start Menu shortcuts. This covers common Store/installer layouts
-        // without invoking the ambiguous minecraft:// protocol (which may be associated with Bedrock).
-        foreach (var startMenu in new[] {
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-            Environment.GetFolderPath(Environment.SpecialFolder.Programs)
-        })
+        foreach (var menu in new[] { Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), Environment.GetFolderPath(Environment.SpecialFolder.Programs) })
         {
-            if (!string.IsNullOrWhiteSpace(startMenu) && Directory.Exists(startMenu))
-                candidates.AddRange(Directory.GetFiles(startMenu, "Minecraft Launcher.lnk", SearchOption.AllDirectories));
+            try
+            {
+                if (Directory.Exists(menu))
+                    candidates.AddRange(Directory.GetFiles(menu, "Minecraft Launcher.lnk", SearchOption.AllDirectories));
+            }
+            catch (UnauthorizedAccessException) { }
+            catch (IOException) { }
         }
-        return candidates.FirstOrDefault(File.Exists);
-    }
 
-    private static async Task<(int ExitCode, string Output)> Run(string file, string args, string cwd, int timeout)
-    {
-        using var p = new Process { StartInfo = new ProcessStartInfo(file, args) { WorkingDirectory = cwd, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true } };
-        p.Start();
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        using var cts = new CancellationTokenSource(timeout);
-        try { await p.WaitForExitAsync(cts.Token); }
-        catch (OperationCanceledException) { try { p.Kill(true); } catch { } throw new Exception(file + " timed out."); }
-        return (p.ExitCode, (await stdout) + "\r\n" + (await stderr));
-    }
-
-    private static string FindGradleBat()
-    {
-        var candidates = new List<string>();
-        var path = Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach (var entry in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        var launcher = candidates.FirstOrDefault(File.Exists);
+        if (launcher is null)
         {
-            var trimmed = entry.Trim().Trim('"');
-            if (Directory.Exists(trimmed)) candidates.Add(Path.Combine(trimmed, "gradle.bat"));
+            MessageBox.Show("Minecraft Launcher was not found automatically. Open it from the Windows Start menu, choose Minecraft: Java Edition, then select the Fabric 1.21.4 profile.",
+                "Open Minecraft Launcher", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
         }
-        var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        candidates.Add(Path.Combine(userProfile, "Downloads", "gradle-8.12.1-bin", "gradle-8.12.1", "bin", "gradle.bat"));
-        candidates.Add(Path.Combine(@"C:\", "Gradle", "gradle-8.12.1", "bin", "gradle.bat"));
-        var found = candidates.FirstOrDefault(File.Exists);
-        if (found is null)
-            throw new Exception("Could not find gradle.bat. Add your Gradle bin folder to PATH or install Gradle 8.12.1.");
-        return found;
+        try { Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = true }); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Could not open Minecraft Launcher: " + ex.Message, "NOVA Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
-    private void SetStatus(string value) => status.Text = value;
-    private static string Tail(string value, int max) => value.Length <= max ? value : value[^max..];
+    private void SetStatus(string value)
+    {
+        if (InvokeRequired) { BeginInvoke(() => SetStatus(value)); return; }
+        status.Text = value;
+        status.Refresh();
+    }
+
+    private void SetBusy(bool busy)
+    {
+        installButton.Enabled = !busy;
+        launchButton.Enabled = !busy;
+        progress.Visible = busy;
+        Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
+    }
 }

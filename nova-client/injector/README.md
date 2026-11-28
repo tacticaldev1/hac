@@ -1,9 +1,50 @@
-# NOVA Injector (Windows desktop app source)
+# NOVA Launcher (Windows)
 
-This is a GUI installer/launcher, not a process-memory injector. It installs the Fabric mod into `.minecraft\mods`.
+NOVA Launcher is a single-file Windows desktop installer for the NOVA Fabric client. It is an installer/launcher companion, not a process injector and not a replacement for the official Minecraft Launcher.
 
-Build the EXE by running `publish-windows.ps1` from this folder after installing the .NET 8 SDK.
+## What it does
 
-INJECT builds the NOVA Fabric mod, backs up and installs its JAR, then opens the official Minecraft Launcher only if an executable or Start Menu shortcut is found. It deliberately does not invoke the ambiguous Minecraft URL protocol, which Windows may route to Bedrock. If the official launcher cannot be located, open it manually from the Windows Start menu. Choose Minecraft: Java Edition, select Fabric 1.21.4, and press Play. Fabric API must also be installed.
+- Downloads the NOVA mod and the matching Fabric API release assets from this repository's latest GitHub Release.
+- Verifies both downloads against the release SHA-256 manifest before installing.
+- Installs them to the current Windows user's `%APPDATA%\\.minecraft\\mods` folder.
+- Makes timestamped backups before replacing existing files.
+- Detects whether a Fabric Loader 1.21.4 profile appears to be installed.
+- Opens the official Minecraft Launcher so the player can choose their Java profile and sign in themselves.
 
-The app does not handle Microsoft credentials or silently start a game session.
+## Privacy and consent
+
+- No telemetry, analytics, crash upload, or background service.
+- Does not request, read, or store Microsoft account credentials or session tokens.
+- Does not read the user's Windows account name or embed a developer machine path.
+- Downloads only the release assets named in the source and writes only to the Minecraft mods folder and a temporary setup folder.
+- Shows an installation approval prompt before downloading or changing files.
+
+The EXE is not digitally code-signed yet. Windows SmartScreen may show an unknown-publisher warning until the project obtains a code-signing certificate. Do not tell users to ignore security warnings; publish hashes and let them verify the release.
+
+## Build locally
+
+Requires the .NET 8 SDK on Windows:
+
+```powershell
+.\publish-windows.ps1
+```
+
+The result is `bin\\Release\\net8.0-windows\\win-x64\\publish\\NOVA-Launcher.exe`. It is self-contained for Windows x64 and does not require the .NET runtime to be preinstalled.
+
+## Release assets required
+
+The latest GitHub Release must contain these exact names:
+
+- `NOVA-Launcher.exe`
+- `nova-client.jar`
+- `fabric-api.jar`
+- `SHA256SUMS`
+
+The GitHub Actions workflow in `.github/workflows/nova-release.yml` builds the Fabric mod, obtains the pinned Fabric API dependency, publishes the self-contained launcher, generates checksums, and attaches all four assets to a version-tagged release.
+
+## Compatibility
+
+- Windows 10/11 x64
+- Minecraft Java Edition 1.21.4
+- Fabric Loader 0.16.10 or compatible 1.21.4 loader
+- Fabric API 0.119.2+1.21.4

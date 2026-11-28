@@ -5,7 +5,17 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>NOVA-Injector</AssemblyName>
-    <RootNamespace>NOVA.Injector</RootNamespace>
+    <AssemblyName>NOVA-Launcher</AssemblyName>
+    <RootNamespace>NOVA.Launcher</RootNamespace>
+    <ApplicationManifest></ApplicationManifest>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <Version>1.0.0</Version>
+    <Product>NOVA Launcher</Product>
+    <Description>Official installer and launcher helper for NOVA Client.</Description>
+    <Company>NOVA</Company>
+    <Authors>NOVA</Authors>
   </PropertyGroup>
 </Project>
