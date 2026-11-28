@@ -23,6 +23,16 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.AutoTotemAlertModule());
         modules.add(new dev.nova.client.module.impl.player.AutoFireworkModule());
         modules.add(new dev.nova.client.module.impl.player.AutoPearlFallModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoTotemModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoArmorModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoRefillModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoPickaxeModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoBucketModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoBlockSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoLavaSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoShearsModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoFishingModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoTotemAlertPlusModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
