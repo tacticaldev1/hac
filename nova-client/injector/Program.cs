@@ -160,7 +160,8 @@ internal sealed class LauncherForm : Form
                 await DownloadAsync(ReleaseBase + file.Name, downloaded);
                 if (!checksums.TryGetValue(file.Name, out var expected))
                     throw new InvalidDataException("The release checksum file does not contain " + file.Name + ".");
-                var actual = Convert.ToHexString(await SHA256.HashDataAsync(File.OpenRead(downloaded))).ToLowerInvariant();
+                await using var hashStream = File.OpenRead(downloaded);
+                var actual = Convert.ToHexString(await SHA256.HashDataAsync(hashStream)).ToLowerInvariant();
                 if (!CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(actual), Encoding.ASCII.GetBytes(expected)))
                     throw new InvalidDataException("The downloaded " + file.Name + " failed SHA-256 verification. No file was installed.");
 
@@ -258,7 +259,7 @@ internal sealed class LauncherForm : Form
 
     private void SetStatus(string value)
     {
-        if (InvokeRequired) { BeginInvoke(() => SetStatus(value)); return; }
+        if (InvokeRequired) { BeginInvoke(new Action(() => SetStatus(value))); return; }
         status.Text = value;
         status.Refresh();
     }
