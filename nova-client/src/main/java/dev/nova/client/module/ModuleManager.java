@@ -26,6 +26,16 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.UseItemSprintPauseModule());
         modules.add(new dev.nova.client.module.impl.player.PearlMacroModule());
         modules.add(new dev.nova.client.module.impl.player.PotMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.CrystalMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.AnchorMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.GlowstoneMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.ObsidianMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.CobwebMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.GappleMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.RocketMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.WindChargeMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.WaterBucketMacroModule());
+        modules.add(new dev.nova.client.module.impl.player.ShieldMacroModule());
         modules.add(new dev.nova.client.module.impl.player.ArmorWarningModule());
         modules.add(new dev.nova.client.module.impl.player.InventoryCounterModule());
         modules.add(new dev.nova.client.module.impl.misc.AntiAfkModule());
