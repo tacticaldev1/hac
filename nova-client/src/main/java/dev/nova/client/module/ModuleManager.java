@@ -43,6 +43,17 @@ public final class ModuleManager {
         modules.add(new dev.nova.client.module.impl.player.AutoPearlSelectModule());
         modules.add(new dev.nova.client.module.impl.player.AutoFoodSelectModule());
         modules.add(new dev.nova.client.module.impl.player.AutoRocketSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoMlgWaterModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoAnchorChargeModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoCrystalSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoObsidianSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoBoatSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoMinecartSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoTorchSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoLadderSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoRailSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoEnderChestSelectModule());
+        modules.add(new dev.nova.client.module.impl.player.AutoShulkerSelectModule());
         modules.add(new dev.nova.client.module.impl.movement.SpeedModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoWalkModule());
         modules.add(new dev.nova.client.module.impl.movement.AutoSwimModule());
