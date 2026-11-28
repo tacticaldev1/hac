@@ -42,7 +42,7 @@ public final class AutoPotModule extends Module {
         client.player.getInventory().selectedSlot = slot;
         client.interactionManager.interactItem(client.player, Hand.MAIN_HAND);
         client.player.getInventory().selectedSlot = previous;
-        cooldownTicks = (int) cooldown.get();
+        cooldownTicks = cooldown.get().intValue();
     }
 
     @Override public void onDisable() { cooldownTicks = 0; }

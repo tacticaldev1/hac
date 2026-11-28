@@ -37,9 +37,9 @@ public final class NovaHud {
                     .filter(HudModule.class::isInstance).map(HudModule.class::cast).orElse(null);
             if (options == null || !options.enabled()) return;
             accentColor = 0xFF000000
-                    | ((int) options.accentRed.get() << 16)
-                    | ((int) options.accentGreen.get() << 8)
-                    | (int) options.accentBlue.get();
+                    | (options.accentRed.get().intValue() << 16)
+                    | (options.accentGreen.get().intValue() << 8)
+                    | options.accentBlue.get().intValue();
 
             int screenWidth = client.getWindow().getScaledWidth();
             int screenHeight = client.getWindow().getScaledHeight();
@@ -143,7 +143,7 @@ public final class NovaHud {
             }
 
             if (options.showEffects.get() && !client.player.getStatusEffects().isEmpty()) {
-                int warningTicks = (int) options.effectWarningSeconds.get() * 20;
+                int warningTicks = options.effectWarningSeconds.get().intValue() * 20;
                 for (var effect : client.player.getStatusEffects()) {
                     String effectName = effect.getEffectType().value().getName().getString();
                     int amplifier = effect.getAmplifier() + 1;
